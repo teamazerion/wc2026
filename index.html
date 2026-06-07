@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Last Dance — 2026 WC Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #D4A017;
+    --gold-light: #F5C842;
+    --red: #C0392B;
+    --dark: #0A0A0F;
+    --dark2: #12121A;
+    --dark3: #1A1A26;
+    --white: #F0EDE6;
+    --grey: #8A8A9A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    text-align: center;
+    padding: 60px 20px 40px;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: -100px; left: 50%;
+    transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(212,160,23,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .header-badge {
+    display: inline-block;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    margin-bottom: 20px;
+    animation: fadeDown 0.8s ease forwards;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 10vw, 110px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    animation: fadeDown 0.9s ease forwards;
+  }
+
+  h1 span.gold { color: var(--gold); }
+  h1 span.outline {
+    -webkit-text-stroke: 1px var(--gold);
+    color: transparent;
+  }
+
+  .subtitle {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 16px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--grey);
+    margin-top: 12px;
+    animation: fadeDown 1s ease forwards;
+  }
+
+  .divider {
+    width: 80px; height: 2px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+    margin: 30px auto;
+  }
+
+  /* NAV TABS */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 20px;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .tab {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 22px;
+    border: 1px solid rgba(212,160,23,0.2);
+    background: transparent;
+    color: var(--grey);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .tab:hover, .tab.active {
+    background: var(--gold);
+    color: var(--dark);
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* MAIN CONTENT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 20px; }
+
+  /* SECTION */
+  .section { display: none; animation: fadeIn 0.4s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* MATCHES GRID */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .section-sub {
+    font-size: 13px;
+    color: var(--grey);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+  }
+
+  .matches-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 50px;
+  }
+
+  /* MATCH CARD */
+  .match-card {
+    background: var(--dark2);
+    border: 1px solid rgba(212,160,23,0.1);
+    padding: 20px;
+    position: relative;
+    transition: border-color 0.3s;
+    cursor: pointer;
+  }
+
+  .match-card:hover { border-color: rgba(212,160,23,0.4); }
+
+  .match-card .phase {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+  }
+
+  .match-teams {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .team {
+    flex: 1;
+    text-align: center;
+  }
+
+  .team-flag { font-size: 32px; display: block; margin-bottom: 6px; }
+
+  .team-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .vs-block {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .match-date {
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 1px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  /* PREDICTION BUTTONS */
+  .predict-btns {
+    display: flex;
+    gap: 6px;
+  }
+
+  .predict-btn {
+    flex: 1;
+    padding: 9px 4px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: transparent;
+    color: var(--grey);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+
+  .predict-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .predict-btn.selected-home { background: var(--gold); color: var(--dark); border-color: var(--gold); font-weight: 700; }
+  .predict-btn.selected-draw { background: #444; color: #fff; border-color: #666; font-weight: 700; }
+  .predict-btn.selected-away { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+
+  .vote-bar {
+    margin-top: 12px;
+    height: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .vote-bar .bar-home { background: var(--gold); transition: width 0.5s; }
+  .vote-bar .bar-draw { background: #555; transition: width 0.5s; }
+  .vote-bar .bar-away { background: var(--red); transition: width 0.5s; }
+
+  .vote-counts {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--grey);
+    margin-top: 5px;
+    font-family: 'Barlow Condensed', sans-serif;
+    letter-spacing: 1px;
+  }
+
+  /* COMMENT SECTION */
+  .comment-area {
+    margin-top: 14px;
+    display: none;
+  }
+
+  .comment-area.open { display: block; }
+
+  .comment-input {
+    width: 100%;
+    background: var(--dark3);
+    border: 1px solid rgba(212,160,23,0.15);
+    color: var(--white);
+    font-family: 'Barlow', sans-serif;
+    font-size: 13px;
+    padding: 10px;
+    resize: none;
+    outline: none;
+    transition: border-color 0.3s;
+    border-radius: 0;
+  }
+
+  .comment-input:focus { border-color: var(--gold); }
+  .comment-input::placeholder { color: var(--grey); }
+
+  .comment-submit {
+    margin-top: 8px;
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 8px 20px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .comment-submit:hover { opacity: 0.85; }
+
+  .comment-toggle {
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 10px;
+    display: inline-block;
+    font-family: 'Barlow Condensed', sans-serif;
+    transition: color 0.2s;
+  }
+
+  .comment-toggle:hover { color: var(--gold); }
+
+  .comments-list { margin-top: 10px; max-height: 150px; overflow-y: auto; }
+
+  .comment-item {
+    background: var(--dark3);
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    border-left: 2px solid var(--gold);
+  }
+
+  .comment-item .anon { color: var(--gold); font-weight: 600; font-size: 10px; letter-spacing: 1px; }
+
+  /* SHARE CARD */
+  .share-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 8px;
+    background: transparent;
+    border: 1px solid rgba(212,160,23,0.3);
+    color: var(--gold);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .share-btn:hover { background: rgba(212,160,23,0.1); }
+
+  /* SHARE MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    display: none;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .share-card-wrapper { text-align: center; }
+
+  #shareCanvas {
+    border: 2px solid var(--gold);
+    max-width: 100%;
+  }
+
+  .share-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .share-action-btn {
+    padding: 10px 24px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .share-action-btn:hover { opacity: 0.85; }
+  .btn-download { background: var(--gold); color: var(--dark); }
+  .btn-insta { background: linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888); color: #fff; }
+  .btn-whatsapp { background: #25D366; color: #fff; }
+  .btn-close { background: var(--dark3); color: var(--grey); border: 1px solid rgba(255,255,255,0.1); }
+
+  /* LEADERBOARD */
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid rgba(212,160,23,0.2);
+  }
+
+  .lb-table td {
+    padding: 12px;
+    font-size: 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .lb-table tr:hover td { background: rgba(212,160,23,0.04); }
+
+  .rank-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--gold);
+    width: 40px;
+  }
+
+  /* STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .stat-card {
+    background: var(--dark2);
+    border: 1px solid rgba(212,160,23,0.1);
+    padding: 24px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--grey);
+    margin-top: 6px;
+  }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 40px 20px;
+    font-size: 11px;
+    color: var(--grey);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-top: 1px solid rgba(212,160,23,0.1);
+    margin-top: 60px;
+  }
+
+  footer span { color: var(--gold); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--gold); }
+
+  .group-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin: 30px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(212,160,23,0.2);
+  }
+
+  .trophy-icon { font-size: 18px; margin-right: 6px; }
+
+  /* CHAMPION PREDICTOR */
+  .champion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 40px;
+  }
+
+  .champ-btn {
+    background: var(--dark2);
+    border: 1px solid rgba(212,160,23,0.1);
+    padding: 16px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-family: 'Barlow Condensed', sans-serif;
+  }
+
+  .champ-btn:hover { border-color: var(--gold); }
+  .champ-btn.selected { border-color: var(--gold); background: rgba(212,160,23,0.1); }
+  .champ-btn .flag { font-size: 28px; display: block; margin-bottom: 6px; }
+  .champ-btn .cname { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+  .champ-btn .cvotes { font-size: 10px; color: var(--gold); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">FIFA World Cup 2026 · USA · Canada · Mexico</div>
+  <h1><span class="gold">The</span> Last<br><span class="outline">Dance</span></h1>
+  <p class="subtitle">2026 World Cup Predictor</p>
+  <div class="divider"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('matches')">⚽ Match Predictions</button>
+  <button class="tab" onclick="showTab('champion')">🏆 Champion Pick</button>
+  <button class="tab" onclick="showTab('stats')">📊 Stats</button>
+</div>
+
+<div class="container">
+
+  <!-- MATCHES TAB -->
+  <div class="section active" id="tab-matches">
+    <p class="section-title">Match Predictions</p>
+    <p class="section-sub">Pick a winner · Drop your thoughts · Share to story</p>
+    <div id="matches-container"></div>
+  </div>
+
+  <!-- CHAMPION TAB -->
+  <div class="section" id="tab-champion">
+    <p class="section-title">🏆 Who Lifts The Trophy?</p>
+    <p class="section-sub">Cast your vote for the 2026 World Champion</p>
+    <div class="champion-grid" id="champion-grid"></div>
+  </div>
+
+  <!-- STATS TAB -->
+  <div class="section" id="tab-stats">
+    <p class="section-title">Global Stats</p>
+    <p class="section-sub">Live prediction counts from all users</p>
+    <div class="stats-grid" id="stats-grid"></div>
+  </div>
+
+</div>
+
+<!-- SHARE MODAL -->
+<div class="modal-overlay" id="shareModal">
+  <div class="share-card-wrapper">
+    <canvas id="shareCanvas" width="1080" height="1080" style="width:340px;height:340px;"></canvas>
+    <div class="share-actions">
+      <button class="share-action-btn btn-download" onclick="downloadCard()">⬇ Download</button>
+      <button class="share-action-btn btn-insta" onclick="shareInsta()">📸 Instagram</button>
+      <button class="share-action-btn btn-whatsapp" onclick="shareWhatsApp()">💬 WhatsApp</button>
+      <button class="share-action-btn btn-close" onclick="closeModal()">✕ Close</button>
+    </div>
+    <p style="font-size:11px;color:#666;margin-top:10px;letter-spacing:1px;">Download → Share to Story</p>
+  </div>
+</div>
+
+<footer>
+  <span>The Last Dance</span> · 2026 WC Predictor · All predictions anonymous · Built for fans
+</footer>
+
+<script>
+// ─── DATA ──────────────────────────────────────────────────────────────
+const MATCHES = [
+  // GROUP STAGE
+  { id:'g1', phase:'Group A', home:'Mexico', homeFlag:'🇲🇽', away:'Poland', awayFlag:'🇵🇱', date:'Jun 12, 2026' },
+  { id:'g2', phase:'Group A', home:'Saudi Arabia', homeFlag:'🇸🇦', away:'Argentina', awayFlag:'🇦🇷', date:'Jun 13, 2026' },
+  { id:'g3', phase:'Group A', home:'Mexico', homeFlag:'🇲🇽', away:'Saudi Arabia', awayFlag:'🇸🇦', date:'Jun 17, 2026' },
+  { id:'g4', phase:'Group A', home:'Poland', homeFlag:'🇵🇱', away:'Argentina', awayFlag:'🇦🇷', date:'Jun 17, 2026' },
+  { id:'g5', phase:'Group A', home:'Poland', homeFlag:'🇵🇱', away:'Saudi Arabia', awayFlag:'🇸🇦', date:'Jun 22, 2026' },
+  { id:'g6', phase:'Group A', home:'Argentina', homeFlag:'🇦🇷', away:'Mexico', awayFlag:'🇲🇽', date:'Jun 22, 2026' },
+
+  { id:'g7', phase:'Group B', home:'England', homeFlag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', away:'Iran', awayFlag:'🇮🇷', date:'Jun 13, 2026' },
+  { id:'g8', phase:'Group B', home:'USA', homeFlag:'🇺🇸', away:'Wales', awayFlag:'🏴󠁧󠁢󠁷󠁬󠁳󠁿', date:'Jun 13, 2026' },
+  { id:'g9', phase:'Group B', home:'Wales', homeFlag:'🏴󠁧󠁢󠁷󠁬󠁳󠁿', away:'Iran', awayFlag:'🇮🇷', date:'Jun 18, 2026' },
+  { id:'g10', phase:'Group B', home:'England', homeFlag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', away:'USA', awayFlag:'🇺🇸', date:'Jun 18, 2026' },
+  { id:'g11', phase:'Group B', home:'Iran', homeFlag:'🇮🇷', away:'USA', awayFlag:'🇺🇸', date:'Jun 23, 2026' },
+  { id:'g12', phase:'Group B', home:'Wales', homeFlag:'🏴󠁧󠁢󠁷󠁬󠁳󠁿', away:'England', awayFlag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿', date:'Jun 23, 2026' },
+
+  { id:'g13', phase:'Group C', home:'France', homeFlag:'🇫🇷', away:'Australia', awayFlag:'🇦🇺', date:'Jun 14, 2026' },
+  { id:'g14', phase:'Group C', home:'Denmark', homeFlag:'🇩🇰', away:'Tunisia', awayFlag:'🇹🇳', date:'Jun 14, 2026' },
+  { id:'g15', phase:'Group C', home:'France', homeFlag:'🇫🇷', away:'Denmark', awayFlag:'🇩🇰', date:'Jun 19, 2026' },
+  { id:'g16', phase:'Group C', home:'Tunisia', homeFlag:'🇹🇳', away:'Australia', awayFlag:'🇦🇺', date:'Jun 19, 2026' },
+  { id:'g17', phase:'Group C', home:'Australia', homeFlag:'🇦🇺', away:'Denmark', awayFlag:'🇩🇰', date:'Jun 24, 2026' },
+  { id:'g18', phase:'Group C', home:'Tunisia', homeFlag:'🇹🇳', away:'France', awayFlag:'🇫🇷', date:'Jun 24, 2026' },
+
+  { id:'g19', phase:'Group D', home:'Brazil', homeFlag:'🇧🇷', away:'Serbia', awayFlag:'🇷🇸', date:'Jun 14, 2026' },
+  { id:'g20', phase:'Group D', home:'Cameroon', homeFlag:'🇨🇲', away:'Switzerland', awayFlag:'🇨🇭', date:'Jun 14, 2026' },
+  { id:'g21', phase:'Group D', home:'Brazil', homeFlag:'🇧🇷', away:'Switzerland', awayFlag:'🇨🇭', date:'Jun 19, 2026' },
+  { id:'g22', phase:'Group D', home:'Serbia', homeFlag:'🇷🇸', away:'Cameroon', awayFlag:'🇨🇲', date:'Jun 19, 2026' },
+  { id:'g23', phase:'Group D', home:'Cameroon', homeFlag:'🇨🇲', away:'Brazil', awayFlag:'🇧🇷', date:'Jun 24, 2026' },
+  { id:'g24', phase:'Group D', home:'Switzerland', homeFlag:'🇨🇭', away:'Serbia', awayFlag:'🇷🇸', date:'Jun 24, 2026' },
+
+  { id:'g25', phase:'Group E', home:'Spain', homeFlag:'🇪🇸', away:'Costa Rica', awayFlag:'🇨🇷', date:'Jun 15, 2026' },
+  { id:'g26', phase:'Group E', home:'Germany', homeFlag:'🇩🇪', away:'Japan', awayFlag:'🇯🇵', date:'Jun 15, 2026' },
+  { id:'g27', phase:'Group E', home:'Japan', homeFlag:'🇯🇵', away:'Costa Rica', awayFlag:'🇨🇷', date:'Jun 20, 2026' },
+  { id:'g28', phase:'Group E', home:'Spain', homeFlag:'🇪🇸', away:'Germany', awayFlag:'🇩🇪', date:'Jun 20, 2026' },
+  { id:'g29', phase:'Group E', home:'Japan', homeFlag:'🇯🇵', away:'Spain', awayFlag:'🇪🇸', date:'Jun 25, 2026' },
+  { id:'g30', phase:'Group E', home:'Costa Rica', homeFlag:'🇨🇷', away:'Germany', awayFlag:'🇩🇪', date:'Jun 25, 2026' },
+
+  { id:'g31', phase:'Group F', home:'Belgium', homeFlag:'🇧🇪', away:'Canada', awayFlag:'🇨🇦', date:'Jun 15, 2026' },
+  { id:'g32', phase:'Group F', home:'Morocco', homeFlag:'🇲🇦', away:'Croatia', awayFlag:'🇭🇷', date:'Jun 15, 2026' },
+  { id:'g33', phase:'Group F', home:'Belgium', homeFlag:'🇧🇪', away:'Morocco', awayFlag:'🇲🇦', date:'Jun 20, 2026' },
+  { id:'g34', phase:'Group F', home:'Croatia', homeFlag:'🇭🇷', away:'Canada', awayFlag:'🇨🇦', date:'Jun 20, 2026' },
+  { id:'g35', phase:'Group F', home:'Croatia', homeFlag:'🇭🇷', away:'Belgium', awayFlag:'🇧🇪', date:'Jun 25, 2026' },
+  { id:'g36', phase:'Group F', home:'Canada', homeFlag:'🇨🇦', away:'Morocco', awayFlag:'🇲🇦', date:'Jun 25, 2026' },
+
+  { id:'g37', phase:'Group G', home:'Netherlands', homeFlag:'🇳🇱', away:'Senegal', awayFlag:'🇸🇳', date:'Jun 16, 2026' },
+  { id:'g38', phase:'Group G', home:'Ecuador', homeFlag:'🇪🇨', away:'Qatar', awayFlag:'🇶🇦', date:'Jun 16, 2026' },
+  { id:'g39', phase:'Group G', home:'Netherlands', homeFlag:'🇳🇱', away:'Ecuador', awayFlag:'🇪🇨', date:'Jun 21, 2026' },
+  { id:'g40', phase:'Group G', home:'Senegal', homeFlag:'🇸🇳', away:'Qatar', awayFlag:'🇶🇦', date:'Jun 21, 2026' },
+  { id:'g41', phase:'Group G', home:'Ecuador', homeFlag:'🇪🇨', away:'Senegal', awayFlag:'🇸🇳', date:'Jun 26, 2026' },
+  { id:'g42', phase:'Group G', home:'Qatar', homeFlag:'🇶🇦', away:'Netherlands', awayFlag:'🇳🇱', date:'Jun 26, 2026' },
+
+  { id:'g43', phase:'Group H', home:'Portugal', homeFlag:'🇵🇹', away:'Ghana', awayFlag:'🇬🇭', date:'Jun 16, 2026' },
+  { id:'g44', phase:'Group H', home:'Uruguay', homeFlag:'🇺🇾', away:'South Korea', awayFlag:'🇰🇷', date:'Jun 16, 2026' },
+  { id:'g45', phase:'Group H', home:'Portugal', homeFlag:'🇵🇹', away:'Uruguay', awayFlag:'🇺🇾', date:'Jun 21, 2026' },
+  { id:'g46', phase:'Group H', home:'Ghana', homeFlag:'🇬🇭', away:'South Korea', awayFlag:'🇰🇷', date:'Jun 21, 2026' },
+  { id:'g47', phase:'Group H', home:'Ghana', homeFlag:'🇬🇭', away:'Uruguay', awayFlag:'🇺🇾', date:'Jun 26, 2026' },
+  { id:'g48', phase:'Group H', home:'South Korea', homeFlag:'🇰🇷', away:'Portugal', awayFlag:'🇵🇹', date:'Jun 26, 2026' },
+
+  // KNOCKOUTS
+  { id:'r16a', phase:'Round of 16', home:'1A', homeFlag:'🏆', away:'2B', awayFlag:'🏆', date:'Jul 1, 2026' },
+  { id:'r16b', phase:'Round of 16', home:'1B', homeFlag:'🏆', away:'2A', awayFlag:'🏆', date:'Jul 1, 2026' },
+  { id:'r16c', phase:'Round of 16', home:'1C', homeFlag:'🏆', away:'2D', awayFlag:'🏆', date:'Jul 2, 2026' },
+  { id:'r16d', phase:'Round of 16', home:'1D', homeFlag:'🏆', away:'2C', awayFlag:'🏆', date:'Jul 2, 2026' },
+  { id:'r16e', phase:'Round of 16', home:'1E', homeFlag:'🏆', away:'2F', awayFlag:'🏆', date:'Jul 3, 2026' },
+  { id:'r16f', phase:'Round of 16', home:'1F', homeFlag:'🏆', away:'2E', awayFlag:'🏆', date:'Jul 3, 2026' },
+  { id:'r16g', phase:'Round of 16', home:'1G', homeFlag:'🏆', away:'2H', awayFlag:'🏆', date:'Jul 4, 2026' },
+  { id:'r16h', phase:'Round of 16', home:'1H', homeFlag:'🏆', away:'2G', awayFlag:'🏆', date:'Jul 4, 2026' },
+
+  { id:'qf1', phase:'Quarter Final', home:'W R16-1', homeFlag:'🏆', away:'W R16-2', awayFlag:'🏆', date:'Jul 9, 2026' },
+  { id:'qf2', phase:'Quarter Final', home:'W R16-3', homeFlag:'🏆', away:'W R16-4', awayFlag:'🏆', date:'Jul 9, 2026' },
+  { id:'qf3', phase:'Quarter Final', home:'W R16-5', homeFlag:'🏆', away:'W R16-6', awayFlag:'🏆', date:'Jul 10, 2026' },
+  { id:'qf4', phase:'Quarter Final', home:'W R16-7', homeFlag:'🏆', away:'W R16-8', awayFlag:'🏆', date:'Jul 10, 2026' },
+
+  { id:'sf1', phase:'Semi Final', home:'W QF-1', homeFlag:'🏆', away:'W QF-2', awayFlag:'🏆', date:'Jul 14, 2026' },
+  { id:'sf2', phase:'Semi Final', home:'W QF-3', homeFlag:'🏆', away:'W QF-4', awayFlag:'🏆', date:'Jul 15, 2026' },
+
+  { id:'3rd', phase:'3rd Place', home:'L SF-1', homeFlag:'🏅', away:'L SF-2', awayFlag:'🏅', date:'Jul 18, 2026' },
+  { id:'final', phase:'⭐ FINAL', home:'W SF-1', homeFlag:'🏆', away:'W SF-2', awayFlag:'🏆', date:'Jul 19, 2026' },
+];
+
+const TEAMS = [
+  { name:'Argentina', flag:'🇦🇷' }, { name:'France', flag:'🇫🇷' }, { name:'Brazil', flag:'🇧🇷' },
+  { name:'England', flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿' }, { name:'Spain', flag:'🇪🇸' }, { name:'Germany', flag:'🇩🇪' },
+  { name:'Portugal', flag:'🇵🇹' }, { name:'Netherlands', flag:'🇳🇱' }, { name:'Belgium', flag:'🇧🇪' },
+  { name:'Morocco', flag:'🇲🇦' }, { name:'USA', flag:'🇺🇸' }, { name:'Mexico', flag:'🇲🇽' },
+  { name:'Japan', flag:'🇯🇵' }, { name:'Croatia', flag:'🇭🇷' }, { name:'Senegal', flag:'🇸🇳' },
+  { name:'South Korea', flag:'🇰🇷' }, { name:'Canada', flag:'🇨🇦' }, { name:'Uruguay', flag:'🇺🇾' },
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────
+let predictions = JSON.parse(localStorage.getItem('tld_predictions') || '{}');
+let comments = JSON.parse(localStorage.getItem('tld_comments') || '{}');
+let champVotes = JSON.parse(localStorage.getItem('tld_champ_votes') || '{}');
+let myChamp = localStorage.getItem('tld_my_champ') || '';
+let currentShareData = null;
+
+function saveData() {
+  localStorage.setItem('tld_predictions', JSON.stringify(predictions));
+  localStorage.setItem('tld_comments', JSON.stringify(comments));
+  localStorage.setItem('tld_champ_votes', JSON.stringify(champVotes));
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────
+function showTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+  if(tab === 'stats') renderStats();
+}
+
+// ─── MATCHES ─────────────────────────────────────────────────────────────
+function renderMatches() {
+  const container = document.getElementById('matches-container');
+  let currentPhase = '';
+  let html = '';
+
+  MATCHES.forEach(m => {
+    if(m.phase !== currentPhase) {
+      currentPhase = m.phase;
+      html += `<div class="group-label"><span class="trophy-icon">⚽</span>${m.phase}</div>
+               <div class="matches-grid" id="grid-${m.phase.replace(/\s/g,'_')}">`;
+    }
+    const p = predictions[m.id] || { home:0, draw:0, away:0 };
+    const total = p.home + p.draw + p.away || 1;
+    const myPick = p.myPick || '';
+    html += `
+    <div class="match-card" id="card-${m.id}">
+      <div class="phase">${m.phase} · ${m.date}</div>
+      <div class="match-teams">
+        <div class="team">
+          <span class="team-flag">${m.homeFlag}</span>
+          <div class="team-name">${m.home}</div>
+        </div>
+        <div class="vs-block">VS</div>
+        <div class="team">
+          <span class="team-flag">${m.awayFlag}</span>
+          <div class="team-name">${m.away}</div>
+        </div>
+      </div>
+      <div class="predict-btns">
+        <button class="predict-btn ${myPick==='home'?'selected-home':''}" onclick="vote('${m.id}','home')">
+          ${m.home.length > 10 ? m.home.split(' ')[0] : m.home} Win
+        </button>
+        <button class="predict-btn ${myPick==='draw'?'selected-draw':''}" onclick="vote('${m.id}','draw')">Draw</button>
+        <button class="predict-btn ${myPick==='away'?'selected-away':''}" onclick="vote('${m.id}','away')">
+          ${m.away.length > 10 ? m.away.split(' ')[0] : m.away} Win
+        </button>
+      </div>
+      <div class="vote-bar">
+        <div class="bar-home" style="width:${(p.home/total*100).toFixed(0)}%"></div>
+        <div class="bar-draw" style="width:${(p.draw/total*100).toFixed(0)}%"></div>
+        <div class="bar-away" style="width:${(p.away/total*100).toFixed(0)}%"></div>
+      </div>
+      <div class="vote-counts">
+        <span>${p.home||0} votes</span>
+        <span>${p.draw||0} draws</span>
+        <span>${p.away||0} votes</span>
+      </div>
+      <span class="comment-toggle" onclick="toggleComments('${m.id}')">💬 Comments (${(comments[m.id]||[]).length})</span>
+      <div class="comment-area" id="comments-${m.id}">
+        <div class="comments-list" id="clist-${m.id}">
+          ${renderCommentList(m.id)}
+        </div>
+        <textarea class="comment-input" id="cinput-${m.id}" rows="2" placeholder="Drop your prediction theory... (anonymous)"></textarea>
+        <button class="comment-submit" onclick="submitComment('${m.id}')">Post Anonymously</button>
+      </div>
+      <button class="share-btn" onclick="openShare('${m.id}')">📤 Share Prediction to Story</button>
+    </div>`;
+  });
+
+  // Close all grid divs properly
+  html += '</div>';
+  container.innerHTML = html;
+}
+
+function renderCommentList(id) {
+  const list = comments[id] || [];
+  if(!list.length) return '<p style="font-size:11px;color:#555;padding:6px;">No comments yet. Be first!</p>';
+  return list.map(c => `
+    <div class="comment-item">
+      <div class="anon">⚡ Anonymous Fan</div>
+      ${c}
+    </div>`).join('');
+}
+
+function vote(id, pick) {
+  if(!predictions[id]) predictions[id] = {home:0,draw:0,away:0,myPick:''};
+  const prev = predictions[id].myPick;
+  if(prev) predictions[id][prev] = Math.max(0, predictions[id][prev]-1);
+  predictions[id][pick]++;
+  predictions[id].myPick = pick;
+  saveData();
+  renderMatches();
+}
+
+function toggleComments(id) {
+  const el = document.getElementById('comments-'+id);
+  el.classList.toggle('open');
+}
+
+function submitComment(id) {
+  const input = document.getElementById('cinput-'+id);
+  const val = input.value.trim();
+  if(!val) return;
+  if(!comments[id]) comments[id] = [];
+  comments[id].push(val);
+  saveData();
+  input.value = '';
+  document.getElementById('clist-'+id).innerHTML = renderCommentList(id);
+}
+
+// ─── CHAMPION ────────────────────────────────────────────────────────────
+function renderChampion() {
+  const grid = document.getElementById('champion-grid');
+  grid.innerHTML = TEAMS.map(t => {
+    const votes = champVotes[t.name] || 0;
+    return `
+    <div class="champ-btn ${myChamp===t.name?'selected':''}" onclick="voteChamp('${t.name}')">
+      <span class="flag">${t.flag}</span>
+      <div class="cname">${t.name}</div>
+      <div class="cvotes">${votes} vote${votes!==1?'s':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function voteChamp(name) {
+  if(myChamp) champVotes[myChamp] = Math.max(0,(champVotes[myChamp]||1)-1);
+  myChamp = name;
+  champVotes[name] = (champVotes[name]||0)+1;
+  localStorage.setItem('tld_my_champ', myChamp);
+  saveData();
+  renderChampion();
+}
+
+// ─── STATS ───────────────────────────────────────────────────────────────
+function renderStats() {
+  const totalPreds = Object.values(predictions).reduce((s,p)=>(s+p.home+p.draw+p.away),0);
+  const totalComments = Object.values(comments).reduce((s,c)=>(s+c.length),0);
+  const matchesPredicted = Object.keys(predictions).length;
+  const champTotal = Object.values(champVotes).reduce((s,v)=>s+v,0);
+  const topChamp = Object.entries(champVotes).sort((a,b)=>b[1]-a[1])[0];
+  const topTeam = TEAMS.find(t=>t.name===(topChamp?.[0]||''));
+
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-num">${totalPreds}</div>
+      <div class="stat-label">Total Predictions</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${matchesPredicted}</div>
+      <div class="stat-label">Matches Predicted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${totalComments}</div>
+      <div class="stat-label">Fan Comments</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">${topTeam ? topTeam.flag : '🏆'}</div>
+      <div class="stat-label">${topChamp ? topChamp[0] + ' leads' : 'No champion votes yet'}</div>
+    </div>`;
+}
+
+// ─── SHARE CARD ──────────────────────────────────────────────────────────
+function openShare(matchId) {
+  const m = MATCHES.find(x => x.id === matchId);
+  if(!m) return;
+  const p = predictions[matchId] || {home:0,draw:0,away:0};
+  currentShareData = {m, p};
+  drawShareCard(m, p);
+  document.getElementById('shareModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('shareModal').classList.remove('open');
+}
+
+function drawShareCard(m, p) {
+  const canvas = document.getElementById('shareCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1080, H = 1080;
+
+  // Background
+  ctx.fillStyle = '#0A0A0F';
+  ctx.fillRect(0,0,W,H);
+
+  // Gold border
+  ctx.strokeStyle = '#D4A017';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(30,30,W-60,H-60);
+
+  // Inner border
+  ctx.strokeStyle = 'rgba(212,160,23,0.3)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(50,50,W-100,H-100);
+
+  // Header bar
+  ctx.fillStyle = '#D4A017';
+  ctx.fillRect(0, 0, W, 10);
+  ctx.fillRect(0, H-10, W, 10);
+
+  // Title
+  ctx.fillStyle = '#D4A017';
+  ctx.font = 'bold 52px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('THE LAST DANCE', W/2, 160);
+
+  ctx.fillStyle = 'rgba(212,160,23,0.6)';
+  ctx.font = '28px Georgia, serif';
+  ctx.fillText('2026 World Cup Predictor', W/2, 210);
+
+  // Phase
+  ctx.fillStyle = '#8A8A9A';
+  ctx.font = '24px Georgia, serif';
+  ctx.fillText(m.phase.toUpperCase() + '  ·  ' + m.date, W/2, 280);
+
+  // Divider
+  ctx.strokeStyle = '#D4A017';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(100,310); ctx.lineTo(W-100,310); ctx.stroke();
+
+  // Teams
+  const total = p.home + p.draw + p.away || 1;
+  const homePct = Math.round(p.home/total*100);
+  const drawPct = Math.round(p.draw/total*100);
+  const awayPct = Math.round(p.away/total*100);
+
+  // Home team
+  ctx.fillStyle = '#F0EDE6';
+  ctx.font = 'bold 120px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(m.homeFlag, 270, 520);
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.fillStyle = '#F0EDE6';
+  ctx.fillText(m.home.toUpperCase(), 270, 590);
+  ctx.fillStyle = '#D4A017';
+  ctx.font = 'bold 64px Georgia, serif';
+  ctx.fillText(homePct + '%', 270, 680);
+  ctx.fillStyle = '#8A8A9A';
+  ctx.font = '22px Georgia, serif';
+  ctx.fillText('Community Pick', 270, 720);
+
+  // VS
+  ctx.fillStyle = '#D4A017';
+  ctx.font = 'bold 72px Georgia, serif';
+  ctx.fillText('VS', W/2, 560);
+  ctx.fillStyle = 'rgba(212,160,23,0.4)';
+  ctx.font = '24px Georgia, serif';
+  ctx.fillText('DRAW: '+drawPct+'%', W/2, 630);
+
+  // Away team
+  ctx.fillStyle = '#F0EDE6';
+  ctx.font = 'bold 120px serif';
+  ctx.fillText(m.awayFlag, W-270, 520);
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.fillStyle = '#F0EDE6';
+  ctx.fillText(m.away.toUpperCase(), W-270, 590);
+  ctx.fillStyle = '#C0392B';
+  ctx.font = 'bold 64px Georgia, serif';
+  ctx.fillText(awayPct + '%', W-270, 680);
+  ctx.fillStyle = '#8A8A9A';
+  ctx.font = '22px Georgia, serif';
+  ctx.fillText('Community Pick', W-270, 720);
+
+  // Progress bar
+  const barX = 100, barY = 780, barW = W-200, barH = 30;
+  ctx.fillStyle = '#D4A017';
+  ctx.fillRect(barX, barY, barW * (homePct/100), barH);
+  ctx.fillStyle = '#333';
+  ctx.fillRect(barX + barW*(homePct/100), barY, barW*(drawPct/100), barH);
+  ctx.fillStyle = '#C0392B';
+  ctx.fillRect(barX + barW*((homePct+drawPct)/100), barY, barW*(awayPct/100), barH);
+
+  // Footer
+  ctx.fillStyle = 'rgba(212,160,23,0.4)';
+  ctx.font = '20px Georgia, serif';
+  ctx.fillText('thelastdance2026.github.io  ·  FIFA World Cup 2026', W/2, 980);
+}
+
+function downloadCard() {
+  const canvas = document.getElementById('shareCanvas');
+  const a = document.createElement('a');
+  a.download = 'the-last-dance-prediction.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+function shareInsta() {
+  downloadCard();
+  setTimeout(() => alert('📸 Image downloaded!\n\nOpen Instagram → Create Story → Select the downloaded image → Share!'), 300);
+}
+
+function shareWhatsApp() {
+  const canvas = document.getElementById('shareCanvas');
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.download = 'wc-prediction.png';
+    a.href = url;
+    a.click();
+    setTimeout(() => {
+      window.open('https://wa.me/?text=My%202026%20World%20Cup%20Prediction%20%F0%9F%8F%86%20Check%20out%20The%20Last%20Dance%20Predictor!', '_blank');
+    }, 500);
+  });
+}
+
+// Close modal on overlay click
+document.getElementById('shareModal').addEventListener('click', function(e) {
+  if(e.target === this) closeModal();
+});
+
+// ─── INIT ────────────────────────────────────────────────────────────────
+renderMatches();
+renderChampion();
+</script>
+</body>
+</html>
